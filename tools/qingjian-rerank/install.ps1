@@ -7,7 +7,9 @@ param(
   [string]$WeaselRoot = "D:\Tool\RimeWeasel\weasel-0.17.4",
   [string]$Schema = "rime_ice",
   [string]$InstallHome = (Join-Path $env:LOCALAPPDATA "QingjianRime"),
+  [string]$AssetDir = "",
   [string]$AppearancePath = "",
+  [switch]$RefreshAssets,
   [switch]$NoTask,
   [switch]$NoDeploy
 )
@@ -47,8 +49,6 @@ if (-not $HelperPath) {
 $filterSource = Join-Path $PSScriptRoot "rime\qingjian_rerank.lua"
 Require-File $HelperPath "Helper"
 Require-File $filterSource "Rime filter"
-Require-File $ModelPath "Tongbian model"
-Require-File (Join-Path $QingjianRoot "data\generated\dict.qj") "Qingjian dictionary"
 Require-File (Join-Path $WeaselUserData "$Schema.schema.yaml") "Rime schema"
 $luaDir = Join-Path $WeaselUserData "lua"
 $customPath = Join-Path $WeaselUserData "$Schema.custom.yaml"
@@ -61,7 +61,12 @@ $runDir = Join-Path $InstallHome "run"
 $spoolDir = Join-Path $runDir "spool"
 $learningDir = Join-Path $runDir "learning"
 $backupDir = Join-Path $InstallHome ("backup\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-foreach ($directory in @($binDir, $runDir, $spoolDir, $learningDir, $backupDir)) {
+if ([string]::IsNullOrWhiteSpace($AssetDir)) {
+  $AssetDir = Join-Path $InstallHome "assets"
+}
+$assetDataDir = Join-Path $AssetDir "data\generated"
+$assetLicenseDir = Join-Path $AssetDir "LICENSES"
+foreach ($directory in @($binDir, $runDir, $spoolDir, $learningDir, $backupDir, $AssetDir, $assetDataDir, $assetLicenseDir)) {
   New-Item -ItemType Directory -Force -Path $directory | Out-Null
 }
 
@@ -75,6 +80,43 @@ $helperDestination = Join-Path $binDir "qingjian-rerank.exe"
 Stop-InstalledHelper $helperDestination
 Copy-Item -LiteralPath $HelperPath -Destination $helperDestination -Force
 
+# Make the helper independent of the Qingjian installation. These are the only
+# three Qingjian files it accesses at runtime; copying them here lets the user
+# uninstall Qingjian afterwards. Existing copies are preferred unless
+# -RefreshAssets is passed, so install.ps1 still works after Qingjian is gone.
+$assetModel = Join-Path $AssetDir "hanzhang-tongbian-small.qjm"
+$assetDictionary = Join-Path $assetDataDir "dict.qj"
+$assetEnglish = Join-Path $assetDataDir "english.qj"
+
+function Install-Asset([string]$Source, [string]$Destination, [string]$Description) {
+  $hasSource = Test-Path -LiteralPath $Source -PathType Leaf
+  $hasDestination = Test-Path -LiteralPath $Destination -PathType Leaf
+  if (($RefreshAssets -or -not $hasDestination) -and $hasSource) {
+    Copy-Item -LiteralPath $Source -Destination $Destination -Force
+    return
+  }
+  if (-not $hasDestination) {
+    throw "$Description not found at $Destination and source is unavailable: $Source"
+  }
+}
+
+Install-Asset $ModelPath $assetModel "Tongbian model"
+Install-Asset (Join-Path $QingjianRoot "data\generated\dict.qj") $assetDictionary "Qingjian dictionary"
+Install-Asset (Join-Path $QingjianRoot "data\generated\english.qj") $assetEnglish "Qingjian English dictionary"
+$modelLicense = Join-Path (Split-Path $ModelPath -Parent) "LICENSE"
+if (Test-Path -LiteralPath $modelLicense -PathType Leaf) {
+  $assetModelLicense = Join-Path $assetLicenseDir "hanzhang-tongbian-LICENSE"
+  if ($RefreshAssets -or -not (Test-Path -LiteralPath $assetModelLicense -PathType Leaf)) {
+    Copy-Item -LiteralPath $modelLicense -Destination $assetModelLicense -Force
+  }
+}
+$checksums = @(
+  "$((Get-FileHash -LiteralPath $assetModel -Algorithm SHA256).Hash)  $assetModel"
+  "$((Get-FileHash -LiteralPath $assetDictionary -Algorithm SHA256).Hash)  $assetDictionary"
+  "$((Get-FileHash -LiteralPath $assetEnglish -Algorithm SHA256).Hash)  $assetEnglish"
+)
+[IO.File]::WriteAllLines((Join-Path $AssetDir "SHA256SUMS.txt"), $checksums, $utf8)
+
 # A small wrapper gives the scheduled task a hidden process and a log file.
 function Quote-Ps([string]$Value) {
   return "'" + $Value.Replace("'", "''") + "'"
@@ -83,7 +125,7 @@ $wrapper = @(
   '$ErrorActionPreference = "Continue"'
   '$exe = Join-Path $PSScriptRoot "bin\qingjian-rerank.exe"'
   '$log = Join-Path $PSScriptRoot "server.log"'
-  "& `$exe serve $(Quote-Ps $ModelPath) $(Quote-Ps $runDir) $(Quote-Ps $QingjianRoot) 2>> `$log"
+  "& `$exe serve $(Quote-Ps $assetModel) $(Quote-Ps $runDir) $(Quote-Ps $AssetDir) 2>> `$log"
 ) -join "`r`n"
 $wrapperPath = Join-Path $InstallHome "run-helper.ps1"
 [IO.File]::WriteAllText($wrapperPath, $wrapper + "`r`n", $utf8)
@@ -171,6 +213,7 @@ if (-not $NoDeploy) {
 }
 
 Write-Output "Installed helper: $helperDestination"
+Write-Output "Self-contained assets: $AssetDir"
 Write-Output "Runtime directory: $runDir"
 Write-Output "Filter: $luaDestination"
 Write-Output "Schema patch: $customPath"

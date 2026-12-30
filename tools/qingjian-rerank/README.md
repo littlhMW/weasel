@@ -52,9 +52,9 @@ WeaselServer + librime (原装 1.13.1)
        本机文件信箱（无网络）
                     │
 qingjian-rerank.exe serve（每个 Windows 用户一个进程）
-  ├─ 常驻 CharScorer：hanzhang-tongbian-small.qjm
+  ├─ 常驻 CharScorer：<assets>\hanzhang-tongbian-small.qjm
   └─ 常驻 qingjian_core::Engine + FrequencyLearner
-       ├─ 只读：D:\Tool\Qingjian\data\generated\dict.qj / english.qj
+       ├─ 只读：<assets>\data\generated\dict.qj / english.qj
        └─ 可写：<run>\learning\user.tsv 及同格式 typo 表
 ```
 
@@ -72,10 +72,17 @@ cargo build --release --locked
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-默认值对应当前机器：模型在本机 `%LOCALAPPDATA%\Qingjian\downloads\models`，
-青简数据在 `D:\Tool\Qingjian`，Rime 用户数据在 `D:\Tool\RimeWeasel\UserData`，
-Weasel 程序在 `D:\Tool\RimeWeasel\weasel-0.17.4`。其他路径用参数覆盖；构建产物
-不在默认位置时传 `-HelperPath`。
+首次安装从本机 Qingjian 目录导入三个只读资产：Tongbian 模型来自
+`%LOCALAPPDATA%\Qingjian\downloads\models`，`dict.qj` / `english.qj` 来自
+`D:\Tool\Qingjian`。安装器把它们复制到
+`%LOCALAPPDATA%\QingjianRime\assets`，之后 helper 和计划任务只指向这里；
+**Qingjian 安装程序和它的下载目录不再是运行时依赖。**
+
+Rime 用户数据默认在 `D:\Tool\RimeWeasel\UserData`，Weasel 程序在
+`D:\Tool\RimeWeasel\weasel-0.17.4`。其他路径用参数覆盖；构建产物不在默认
+位置时传 `-HelperPath`。已有自包含资产时，即使 Qingjian 源目录已经删掉，
+`install.ps1` 仍可从资产目录重新安装 helper；要重新从 Qingjian 覆盖资产，
+加 `-RefreshAssets`。
 
 要把项目里的外观快照一起装到新目录或新机器，加
 `-AppearancePath .\weasel\weasel.custom.yaml`。不传时不会覆盖现有外观。
@@ -86,7 +93,8 @@ Weasel 程序在 `D:\Tool\RimeWeasel\weasel-0.17.4`。其他路径用参数覆�
 
 安装程序做这些事：
 
-1. 复制 helper 到 `%LOCALAPPDATA%\QingjianRime\bin`，运行时数据放
+1. 复制 helper 到 `%LOCALAPPDATA%\QingjianRime\bin`，把模型和两个词典复制到
+   `%LOCALAPPDATA%\QingjianRime\assets` 并写 `SHA256SUMS.txt`，运行时数据放
    `%LOCALAPPDATA%\QingjianRime\run`。
 2. 注册当前用户的登录计划任务 `QingjianRimeHelper`，通过隐藏的
    `run-helper.ps1` 启动本机服务，日志写到 `%LOCALAPPDATA%\QingjianRime\server.log`。
@@ -94,6 +102,18 @@ Weasel 程序在 `D:\Tool\RimeWeasel\weasel-0.17.4`。其他路径用参数覆�
    `UserData\rime_ice.custom.yaml` 的 `patch` 里追加 `engine/filters/+`。
    备份在 `%LOCALAPPDATA%\QingjianRime\backup\<时间>`。
 4. 调用 `WeaselDeployer.exe /deploy`。
+
+要从“依赖 Qingjian”的原安装升级到自包含版本，运行一次：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 `
+  -RefreshAssets -HelperPath .\target\release\qingjian-rerank.exe
+```
+
+本机 `2026-12-30` 已执行：资产移到 `%LOCALAPPDATA%\QingjianRime\assets`，
+计划任务命令行已不再出现任何 `D:\Tool\Qingjian` 或
+`AppData\Local\Qingjian\downloads` 路径。传入不存在的 Qingjian 源路径仍能
+重装并启动 helper，证明 Qingjian 目录删除后不影响本扩展。
 
 关闭纠错、保留重排和已学记录：
 
@@ -280,8 +300,9 @@ cargo test --release --locked
   下一次上屏文本不同后发送撤回；同一个应用里删掉的如果不是刚刚接受的
   纠正，或用户用 Ctrl+Backspace 等不同方式删除，可能得到不同结果。青简
   上游的 `note_backspace`/重选逻辑比这段 Lua 更完整。
-- **模型权重没有进入仓库或安装包。** 只读取本机已有 Tongbian 模型和青简
-  安装目录里的词库；授权仍需自行确认。`qingjian-core`、`qingjian-learning`、
+- **模型权重没有进入仓库或安装包。** 本机安装把已有 Tongbian 模型和两个
+  青简词典复制进 `%LOCALAPPDATA%\QingjianRime\assets`，不再依赖 Qingjian
+  程序目录；授权仍需自行确认。`qingjian-core`、`qingjian-learning`、
   `qingjian-neural` 固定在青简提交 `30eb85482357a8cd728f552714eb5b9be5c8348e`。
 
 ## 许可
