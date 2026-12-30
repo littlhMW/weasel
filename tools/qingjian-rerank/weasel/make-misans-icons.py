@@ -1,4 +1,4 @@
-"""Render the 中/英/拼 taskbar icons from an official MiSans-Thin.ttf.
+"""Render the 中/英/拼 taskbar icons from an official MiSans ExtraLight TTF.
 
 MiSans is licensed under the MiSans Font Intellectual Property License
 Agreement. Do not commit the TTF here; point this script at a font extracted
@@ -32,7 +32,7 @@ def render_glyph(font_path: Path, character: str, color: tuple[int, int, int], s
     draw.text((x, y), character, font=font, fill=255)
     ink_bounds = scratch.getbbox()
     if ink_bounds is None:
-        raise RuntimeError(f"MiSans Thin did not render {character!r}")
+        raise RuntimeError(f"MiSans did not render {character!r}")
     alpha = scratch.crop(ink_bounds)
     icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     ink = Image.new("RGBA", alpha.size, color + (0,))
@@ -43,13 +43,14 @@ def render_glyph(font_path: Path, character: str, color: tuple[int, int, int], s
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--font", required=True, type=Path, help="official MiSans-Thin.ttf")
+    parser.add_argument("--font", required=True, type=Path, help="official MiSans-ExtraLight.ttf")
+    parser.add_argument("--style", default="ExtraLight", choices=("ExtraLight", "Light"))
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "Icons")
     args = parser.parse_args()
 
     font_name = ImageFont.truetype(str(args.font), 16).getname()
-    if font_name != ("MiSans", "Thin"):
-        raise SystemExit(f"expected MiSans Thin, got {font_name!r}")
+    if font_name != ("MiSans", args.style):
+        raise SystemExit(f"expected MiSans {args.style}, got {font_name!r}")
     args.out.mkdir(parents=True, exist_ok=True)
     for name, character in GLYPHS.items():
         for variant, color in VARIANTS.items():

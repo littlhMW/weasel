@@ -6,7 +6,7 @@ param(
 )
 
 # Keeps the Weasel taskbar icons ("中/英" mode button and "拼" IME button) in step
-# with the Windows light/dark theme. Copies the matching MiSans Thin ICO set
+# with the Windows light/dark theme. Copies the matching MiSans ExtraLight ICO set
 # over theme-*.ico and records the applied variant in .theme-state.
 #
 # Called by Auto Dark Mode (scripts.yaml) with -Variant light|dark, or run by hand

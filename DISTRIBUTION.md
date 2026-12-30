@@ -20,7 +20,7 @@ helper、模型/词典资产、Lua filter 和外观一起打包。安装后组�
 - `rime/qingjian_rerank.lua`：Rime 过滤器和纠错标记。
 - `assets/`：本地完整包才有。`hanzhang-tongbian-small.qjm`、`dict.qj`、
   `english.qj`、许可和 `SHA256SUMS.txt`。**公开 CI 不打包这些权重/词典。**
-- `weasel/`：外观 YAML、MiSans Thin `中/英/拼` 图标及许可、主题脚本。
+- `weasel/`：外观 YAML、MiSans ExtraLight `中/英/拼` 图标及许可、主题脚本。
 - `install.ps1`、`uninstall.ps1`、`habits.ps1`、说明文档。
 - `Install.cmd` 与 `Install-WeaselQingjian.ps1`：双击入口；未检测到 Weasel
   时会启动包内官方安装器，等它结束后把扩展装进 Weasel 目录。

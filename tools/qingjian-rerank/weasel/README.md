@@ -6,11 +6,11 @@
   透明度和系统主题跟随。
 - `rime_ice.custom.yaml`：方案图标，以及本扩展的 Rime filter 注册。
 - `Icons/misans-*-light.ico` / `misans-*-dark.ico`：`中`、`英`、`拼` 三枚
-  MiSans Thin 图标，每个文件含 16、20、24、32、40、48 像素帧。浅色任务栏
+  MiSans ExtraLight 图标，每个文件含 16、20、24、32、40、48 像素帧。浅色任务栏
   用黑色线条 `light`，深色任务栏用白色线条 `dark`。
-- `make-misans-icons.py`：从官方 `MiSans-Thin.ttf` 重新渲染这六枚图标。
+- `make-misans-icons.py`：从官方 `MiSans-ExtraLight.ttf` 重新渲染这六枚图标。
   字体文件不进入仓库。
-- `Icons/MiSans-LICENSE.txt`：随图标保留的许可文本。图标使用 MiSans Thin
+- `Icons/MiSans-LICENSE.txt`：随图标保留的许可文本。图标使用 MiSans ExtraLight
   字形渲染；MiSans 版权归北京小米移动软件有限公司，来源
   <https://hyperos.mi.com/font/download>。
 - `ThemeIcons.ps1`：从 Weasel 注册表项找到安装目录和用户目录，按系统主题把
@@ -64,19 +64,20 @@ style/display_tray_icon=1
    `NotifyIconSettings` 里的 `IconSnapshot` 只是历史缓存，Windows 不会随图标
    更换同步刷新它，因此不再拿它当验证证据。
 
-### 字形：换成 MiSans Thin
+### 字形：换成 MiSans ExtraLight
 
 - 旧的 `ms-*.ico` 字形与微软输入法不一致，且来源不是可明确再分发的字体。
-  已把活动图标换成由官方 MiSans Thin 渲染的 `misans-*.ico`，包括 `中`、`英`、
+  已把活动图标换成由官方 MiSans 渲染的 `misans-*.ico`，包括 `中`、`英`、
   `拼`。已把活动目录里的旧 `ms-*.ico` 移到备份，仓库和发布包不再包含它们。
-- 源字体：官方 `MiSans.zip` 中的 `ttf/MiSans-Thin.ttf`（8,316,712 字节，
-  SHA-256 `D2FD126697AD941AB33977DE3EC6BFBA3324C1D9C52F7F4105B665630BEC0CBE`）。
+  MiSans Thin 在任务栏太小，换成同字体略粗一档的 ExtraLight。
+- 源字体：官方 `MiSans.zip` 中的 `ttf/MiSans-ExtraLight.ttf`（8,283,984 字节，
+  SHA-256 `319CFEC6BB7BA04603CE68AF95FBBE0DCDBBF415C26EC66BFD000C354CB51E5B`）。
   只把三个字形栅格化进 ICO，不分发字体文件。MiSans 许可要求注明使用了
   MiSans；相关说明和许可原文随 `Icons/` 保留。
 - 实际部署：系统为浅色，`.theme-state=light`，三枚活动 `theme-*.ico` 分别与
   `misans-*-light.ico` SHA-256 一致；`ThemeIcons.log` 记录
-  `2026-12-30 13:33:07 applied light (source=adm)`。重启后实际任务栏截图中
-  的「英」「拼」已是细线条的 MiSans 字形。
+  `2026-12-30 13:48:51 applied light (source=adm)`。重启并切回小狼毫后，
+  实际任务栏截图的「中」「拼」已是 ExtraLight 字形。
 - `ThemeIcons.ps1` 不再写死本机 D 盘路径：从
   `HKLM\SOFTWARE[\WOW6432Node]\Rime\Weasel` 读取 `InstallDir`、`WeaselRoot`、
   `RimeUserDir`，缺省才回退旧路径。换机时仍需把 `Icons/misans-*.ico`、
@@ -93,7 +94,7 @@ style/display_tray_icon=1
 - 自动换色：把 `auto-dark-mode-scripts.yaml` 复制到
   `%APPDATA%\AutoDarkMode\scripts.yaml`（按实际脚本位置修改路径），重启
   `AutoDarkModeSvc.exe`，再运行一次 `ThemeIcons.ps1` 应用当前主题。
-- 生成图标：`python make-misans-icons.py --font <官方 MiSans-Thin.ttf>`。
+- 生成图标：`python make-misans-icons.py --font <官方 MiSans-ExtraLight.ttf>`。
 
 本机修复前的 `weasel.custom.yaml` 在
 `%LOCALAPPDATA%\QingjianRime\backup\20261230-130237-appearance`，旧主题脚本与

@@ -99,4 +99,4 @@
    `<WeaselRoot>\qingjian-rime\assets`，helper、运行数据与计划任务 wrapper
    都在同一目录。`%LOCALAPPDATA%\QingjianRime` 只是指向该目录的 junction，
    供 Lua 缺省路径使用。后续安装在 Qingjian 源目录不存在时可复用现有资产，
-   因此 Qingjian 本体可以卸载。任务栏图标改用 MiSans Thin，并保留许可与署名。
+   因此 Qingjian 本体可以卸载。任务栏图标改用 MiSans ExtraLight，并保留许可与署名。

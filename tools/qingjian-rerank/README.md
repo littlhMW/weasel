@@ -286,7 +286,7 @@ cargo test --release --locked
 `color_scheme=microsoft_light`、`color_scheme_dark=microsoft_dark`、
 `display_tray_icon=1`。但按钮存在不等于图标颜色正确，上次还把 TSF 任务栏
 输入指示的名称误当成独立 Weasel 托盘项。当前 `theme-zhong/ying/pin.ico`
-已经换为由官方 MiSans Thin 渲染的图标，浅色任务栏用黑色 light 变体哈希，
+已经换为由官方 MiSans ExtraLight 渲染的图标，浅色任务栏用黑色 light 变体哈希，
 并由 Auto Dark Mode 的脚本在每次浅/深切换时调用 `weasel/ThemeIcons.ps1`。
 旧微软风格图标已移出活动目录和仓库，备份与 MiSans 许可见 `weasel/README.md`。
 
