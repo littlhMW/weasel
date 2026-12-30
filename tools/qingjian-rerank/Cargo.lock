@@ -1383,6 +1383,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "qingjian-learning"
+version = "0.1.1"
+source = "git+https://github.com/qingjian-team/qingjian.git?rev=30eb85482357a8cd728f552714eb5b9be5c8348e#30eb85482357a8cd728f552714eb5b9be5c8348e"
+dependencies = [
+ "foldhash",
+ "jiff",
+ "qingjian-core",
+ "qingjian-dictionary",
+ "qingjian-format",
+ "qingjian-translate",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.27",
+ "tracing",
+]
+
+[[package]]
 name = "qingjian-neural"
 version = "0.1.1"
 source = "git+https://github.com/qingjian-team/qingjian.git?rev=30eb85482357a8cd728f552714eb5b9be5c8348e#30eb85482357a8cd728f552714eb5b9be5c8348e"
@@ -1402,9 +1419,23 @@ dependencies = [
 name = "qingjian-rerank-probe"
 version = "0.1.0"
 dependencies = [
+ "qingjian-core",
+ "qingjian-learning",
  "qingjian-neural",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "qingjian-translate"
+version = "0.1.1"
+source = "git+https://github.com/qingjian-team/qingjian.git?rev=30eb85482357a8cd728f552714eb5b9be5c8348e#30eb85482357a8cd728f552714eb5b9be5c8348e"
+dependencies = [
+ "qingjian-core",
+ "qingjian-format",
+ "thiserror 2.0.27",
+ "tracing",
+ "zerocopy",
 ]
 
 [[package]]
