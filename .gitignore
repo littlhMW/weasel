@@ -51,6 +51,7 @@ Thumbs.db
 release-notes.html
 *.7z
 RELEASE_CHANGELOG.md
+/dist/
 deps/
 arm64x_wrapper/*.o
 arm64x_wrapper/*.dll

@@ -6,15 +6,19 @@ param(
 )
 
 # Keeps the Weasel taskbar icons ("中/英" mode button and "拼" IME button) in step
-# with the Windows light/dark theme. Copies the matching ICO set over theme-*.ico
-# and records the applied variant in .theme-state.
+# with the Windows light/dark theme. Copies the matching MiSans Thin ICO set
+# over theme-*.ico and records the applied variant in .theme-state.
 #
 # Called by Auto Dark Mode (scripts.yaml) with -Variant light|dark, or run by hand
 # without arguments to follow the current system theme.
 
 $ErrorActionPreference = 'Stop'
-$Root      = 'D:\tool\RimeWeasel'
-$IconDir   = Join-Path $Root 'UserData\Icons'
+$registry  = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel' -ErrorAction SilentlyContinue
+if (-not $registry) { $registry = Get-ItemProperty 'HKLM:\SOFTWARE\Rime\Weasel' -ErrorAction SilentlyContinue }
+$Root      = if ($registry -and $registry.InstallDir) { $registry.InstallDir } else { 'D:\tool\RimeWeasel' }
+$userData  = if ($registry -and $registry.RimeUserDir) { $registry.RimeUserDir } else { Join-Path $Root 'UserData' }
+$serverDir = if ($registry -and $registry.WeaselRoot) { $registry.WeaselRoot } else { 'D:\tool\RimeWeasel\weasel-0.17.4' }
+$IconDir   = Join-Path $userData 'Icons'
 $StateFile = Join-Path $IconDir '.theme-state'
 $LogFile   = Join-Path $Root 'ThemeIcons.log'
 $ThemeKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
@@ -84,10 +88,10 @@ function Set-IconFiles {
   param([string]$Target)
 
   foreach ($name in @('zhong', 'ying', 'pin')) {
-    Copy-FileAtomic -Source (Join-Path $IconDir "ms-$name-$Target.ico") `
+    Copy-FileAtomic -Source (Join-Path $IconDir "misans-$name-$Target.ico") `
                     -Destination (Join-Path $IconDir "theme-$name.ico")
   }
-  Copy-FileAtomic -Source (Join-Path $IconDir "ms-pin-$Target.ico") `
+  Copy-FileAtomic -Source (Join-Path $IconDir "misans-pin-$Target.ico") `
                   -Destination (Join-Path $IconDir 'text-pin-dark.ico')
   Set-Content -LiteralPath $StateFile -Value $Target -NoNewline -Encoding ASCII
 }
@@ -98,11 +102,11 @@ function Test-IconFiles {
   try {
     foreach ($name in @('zhong', 'ying', 'pin')) {
       $cur = (Get-FileHash -LiteralPath (Join-Path $IconDir "theme-$name.ico") -Algorithm SHA256).Hash
-      $src = (Get-FileHash -LiteralPath (Join-Path $IconDir "ms-$name-$Target.ico") -Algorithm SHA256).Hash
+      $src = (Get-FileHash -LiteralPath (Join-Path $IconDir "misans-$name-$Target.ico") -Algorithm SHA256).Hash
       if ($cur -ne $src) { return $false }
     }
     $cur = (Get-FileHash -LiteralPath (Join-Path $IconDir 'text-pin-dark.ico') -Algorithm SHA256).Hash
-    $src = (Get-FileHash -LiteralPath (Join-Path $IconDir "ms-pin-$Target.ico") -Algorithm SHA256).Hash
+    $src = (Get-FileHash -LiteralPath (Join-Path $IconDir "misans-pin-$Target.ico") -Algorithm SHA256).Hash
     return $cur -eq $src
   }
   catch {
@@ -121,7 +125,7 @@ if ($Variant) { $source = 'adm' }
 Write-Log ("applied {0} (source={1})" -f $target, $source)
 # Weasel caches the tray/TIP icon when its server starts; after swapping the ICO
 # files it keeps drawing the previous variant until it is restarted.
-$server = 'D:\tool\RimeWeasel\weasel-0.17.4\WeaselServer.exe'
+$server = Join-Path $serverDir 'WeaselServer.exe'
 if (Get-Process WeaselServer -ErrorAction SilentlyContinue) {
   Stop-Process -Name WeaselServer -Force -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 800

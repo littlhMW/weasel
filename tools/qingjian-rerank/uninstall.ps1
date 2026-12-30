@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param(
-  [string]$WeaselUserData = "D:\Tool\RimeWeasel\UserData",
-  [string]$WeaselRoot = "D:\Tool\RimeWeasel\weasel-0.17.4",
+  [string]$WeaselUserData = "",
+  [string]$WeaselRoot = "",
   [string]$Schema = "rime_ice",
-  [string]$InstallHome = (Join-Path $env:LOCALAPPDATA "QingjianRime"),
+  [string]$InstallHome = "",
   [switch]$KeepData,
   [switch]$NoDeploy
 )
@@ -11,6 +11,19 @@ param(
 $ErrorActionPreference = "Stop"
 $taskName = "QingjianRimeHelper"
 $utf8 = [System.Text.UTF8Encoding]::new($false)
+$weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel" -ErrorAction SilentlyContinue
+if (-not $weaselRegistry) {
+  $weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\Rime\Weasel" -ErrorAction SilentlyContinue
+}
+if ([string]::IsNullOrWhiteSpace($WeaselRoot)) {
+  $WeaselRoot = if ($weaselRegistry -and $weaselRegistry.WeaselRoot) { $weaselRegistry.WeaselRoot } else { "D:\Tool\RimeWeasel\weasel-0.17.4" }
+}
+if ([string]::IsNullOrWhiteSpace($WeaselUserData)) {
+  $WeaselUserData = if ($weaselRegistry -and $weaselRegistry.RimeUserDir) { $weaselRegistry.RimeUserDir } else { "D:\Tool\RimeWeasel\UserData" }
+}
+if ([string]::IsNullOrWhiteSpace($InstallHome)) {
+  $InstallHome = Join-Path $WeaselRoot "qingjian-rime"
+}
 $customPath = Join-Path $WeaselUserData "$Schema.custom.yaml"
 $luaDestination = Join-Path $WeaselUserData "lua\qingjian_rerank.lua"
 $helperDestination = Join-Path $InstallHome "bin\qingjian-rerank.exe"
@@ -34,6 +47,17 @@ foreach ($process in @(Get-Process -Name "qingjian-rerank" -ErrorAction Silently
       Stop-Process -Id $process.Id -Force
     }
   } catch {}
+}
+
+# Remove only our compatibility junction. Never recurse through it.
+$compatLink = Join-Path $env:LOCALAPPDATA "QingjianRime"
+$compatItem = Get-Item -LiteralPath $compatLink -Force -ErrorAction SilentlyContinue
+if ($compatItem -and $compatItem.LinkType -eq "Junction" -and $compatItem.Target) {
+  $targetFull = [IO.Path]::GetFullPath([string]$compatItem.Target[0]).TrimEnd("\")
+  $installFull = [IO.Path]::GetFullPath($InstallHome).TrimEnd("\")
+  if ($targetFull -ieq $installFull) {
+    Remove-Item -LiteralPath $compatLink -Force
+  }
 }
 
 if (Test-Path -LiteralPath $customPath -PathType Leaf) {

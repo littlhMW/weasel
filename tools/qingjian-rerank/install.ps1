@@ -3,10 +3,10 @@ param(
   [string]$HelperPath = "",
   [string]$ModelPath = (Join-Path $env:LOCALAPPDATA "Qingjian\downloads\models\hanzhang-tongbian\hanzhang-tongbian-small.qjm"),
   [string]$QingjianRoot = "D:\Tool\Qingjian",
-  [string]$WeaselUserData = "D:\Tool\RimeWeasel\UserData",
-  [string]$WeaselRoot = "D:\Tool\RimeWeasel\weasel-0.17.4",
+  [string]$WeaselUserData = "",
+  [string]$WeaselRoot = "",
   [string]$Schema = "rime_ice",
-  [string]$InstallHome = (Join-Path $env:LOCALAPPDATA "QingjianRime"),
+  [string]$InstallHome = "",
   [string]$AssetDir = "",
   [string]$AppearancePath = "",
   [switch]$RefreshAssets,
@@ -17,6 +17,22 @@ param(
 $ErrorActionPreference = "Stop"
 $taskName = "QingjianRimeHelper"
 $utf8 = [System.Text.UTF8Encoding]::new($false)
+
+# Resolve a normal Weasel installation from its own registry entries. Explicit
+# -WeaselRoot / -WeaselUserData values still override these for development.
+$weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel" -ErrorAction SilentlyContinue
+if (-not $weaselRegistry) {
+  $weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\Rime\Weasel" -ErrorAction SilentlyContinue
+}
+if ([string]::IsNullOrWhiteSpace($WeaselRoot)) {
+  $WeaselRoot = if ($weaselRegistry -and $weaselRegistry.WeaselRoot) { $weaselRegistry.WeaselRoot } else { "D:\Tool\RimeWeasel\weasel-0.17.4" }
+}
+if ([string]::IsNullOrWhiteSpace($WeaselUserData)) {
+  $WeaselUserData = if ($weaselRegistry -and $weaselRegistry.RimeUserDir) { $weaselRegistry.RimeUserDir } else { "D:\Tool\RimeWeasel\UserData" }
+}
+if ([string]::IsNullOrWhiteSpace($InstallHome)) {
+  $InstallHome = Join-Path $WeaselRoot "qingjian-rime"
+}
 
 function Require-File([string]$Path, [string]$Description) {
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
@@ -38,9 +54,12 @@ function Stop-InstalledHelper([string]$ExePath) {
 }
 
 if (-not $HelperPath) {
-  $candidate = Join-Path $PSScriptRoot "target\release\qingjian-rerank.exe"
-  if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-    $HelperPath = $candidate
+  $bundledHelper = Join-Path $PSScriptRoot "bin\qingjian-rerank.exe"
+  $developmentHelper = Join-Path $PSScriptRoot "target\release\qingjian-rerank.exe"
+  if (Test-Path -LiteralPath $bundledHelper -PathType Leaf) {
+    $HelperPath = $bundledHelper
+  } elseif (Test-Path -LiteralPath $developmentHelper -PathType Leaf) {
+    $HelperPath = $developmentHelper
   } else {
     throw "Build first in tools/qingjian-rerank (cargo build --release --locked) or pass -HelperPath."
   }
@@ -70,6 +89,24 @@ foreach ($directory in @($binDir, $runDir, $spoolDir, $learningDir, $backupDir, 
   New-Item -ItemType Directory -Force -Path $directory | Out-Null
 }
 
+# The Rime Lua filter has no installation-directory API and historically used
+# %LOCALAPPDATA%\QingjianRime\run. Keep that path as a junction to the bundled
+# component when it is inside Weasel, so the Lua side needs no machine-specific
+# path. An unrelated real directory at that path is left untouched.
+$compatLink = Join-Path $env:LOCALAPPDATA "QingjianRime"
+$installFull = [IO.Path]::GetFullPath($InstallHome).TrimEnd("\")
+$compatItem = Get-Item -LiteralPath $compatLink -Force -ErrorAction SilentlyContinue
+if (-not $compatItem) {
+  New-Item -ItemType Junction -Path $compatLink -Target $installFull | Out-Null
+} elseif ($compatItem.LinkType -eq "Junction" -and $compatItem.Target) {
+  $targetFull = [IO.Path]::GetFullPath([string]$compatItem.Target[0]).TrimEnd("\")
+  if ($targetFull -ine $installFull) {
+    Write-Warning "$compatLink points to $targetFull, not $installFull; Lua default path will use the existing junction."
+  }
+} elseif ($compatItem.FullName -ine $installFull) {
+  Write-Warning "$compatLink is a real directory from an older install; move data and create a junction to $installFull."
+}
+
 if (-not $NoTask) {
   $existingTask = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
   if ($existingTask) {
@@ -87,6 +124,17 @@ Copy-Item -LiteralPath $HelperPath -Destination $helperDestination -Force
 $assetModel = Join-Path $AssetDir "hanzhang-tongbian-small.qjm"
 $assetDictionary = Join-Path $assetDataDir "dict.qj"
 $assetEnglish = Join-Path $assetDataDir "english.qj"
+# A packaged release has assets next to install.ps1. Prefer that source when
+# the caller did not supply an explicit Qingjian installation.
+$bundledAssets = Join-Path $PSScriptRoot "assets"
+if (-not (Test-Path -LiteralPath $ModelPath -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $bundledAssets "hanzhang-tongbian-small.qjm") -PathType Leaf)) {
+  $ModelPath = Join-Path $bundledAssets "hanzhang-tongbian-small.qjm"
+}
+if (-not (Test-Path -LiteralPath (Join-Path $QingjianRoot "data\generated\dict.qj") -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $bundledAssets "data\generated\dict.qj") -PathType Leaf)) {
+  $QingjianRoot = $bundledAssets
+}
 
 function Install-Asset([string]$Source, [string]$Destination, [string]$Description) {
   $hasSource = Test-Path -LiteralPath $Source -PathType Leaf

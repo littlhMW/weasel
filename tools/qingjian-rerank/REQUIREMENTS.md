@@ -95,6 +95,8 @@
 7. 后续调整：纠正标记缩成单个 `✓`，且仍只在真实音节改写时出现；语义
    重排（`nihaoshijie` 的 `你好世界`）不标。个人敲错表可用 `habits.ps1`
    手工改并在下一个查询自动重载。`weasel/` 收录已修好的外观配置。
-8. 自包含：模型、`dict.qj`、`english.qj` 已复制到
-   `%LOCALAPPDATA%\QingjianRime\assets`，计划任务只使用该目录。后续安装
-   在 Qingjian 源目录不存在时可复用现有资产，因此 Qingjian 本体可以卸载。
+8. 自包含并归入 Weasel 树：模型、`dict.qj`、`english.qj` 已复制到
+   `<WeaselRoot>\qingjian-rime\assets`，helper、运行数据与计划任务 wrapper
+   都在同一目录。`%LOCALAPPDATA%\QingjianRime` 只是指向该目录的 junction，
+   供 Lua 缺省路径使用。后续安装在 Qingjian 源目录不存在时可复用现有资产，
+   因此 Qingjian 本体可以卸载。任务栏图标改用 MiSans Thin，并保留许可与署名。

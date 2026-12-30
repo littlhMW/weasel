@@ -1,0 +1,80 @@
+name: Qingjian bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Bundle version used in the file name
+        default: 0.1.0
+      create_release:
+        description: Create a draft GitHub release after building
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'qj-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build and test Qingjian helper
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location tools/qingjian-rerank
+          try {
+            cargo test --release --locked
+            cargo build --release --locked
+          } finally { Pop-Location }
+
+      - name: Download pinned Weasel 0.18.0 installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/rime/weasel/releases/download/0.18.0/weasel-0.18.0.0-installer.exe'
+          $path = Join-Path $env:RUNNER_TEMP 'weasel-0.18.0.0-installer.exe'
+          Invoke-WebRequest -Uri $url -OutFile $path
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+          if ($hash -ne 'F2EEBDC008DF4516A3392FB581885974A1AF4A66AEF8609BBDC9F7910B9943A8') {
+            throw "Unexpected Weasel installer SHA256: $hash"
+          }
+
+      - name: Package bundle (code, no model weights)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ('${{ github.event_name }}' -eq 'push') {
+            $version = '${{ github.ref_name }}' -replace '^qj-v', ''
+          } else {
+            $version = '${{ inputs.version }}'
+          }
+          if (-not $version) { $version = '0.1.0' }
+          .\tools\qingjian-rerank\package-release.ps1 `
+            -Version $version `
+            -HelperPath .\tools\qingjian-rerank\target\release\qingjian-rerank.exe `
+            -WeaselInstaller (Join-Path $env:RUNNER_TEMP 'weasel-0.18.0.0-installer.exe') `
+            -OutputDir .\dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: qingjian-bundle
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Create draft GitHub release
+        if: startsWith(github.ref, 'refs/tags/qj-v') || inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: dist/*.zip
+          generate_release_notes: false
+          body: |
+            This is a code-only bundle. It does not contain Qingjian model weights or dictionaries.
+            Install Weasel 0.18.0 with the bundled installer if needed, then run Install-WeaselQingjian.ps1.
+            If NO_MODEL_ASSETS exists, supply local assets with install.ps1 -ModelPath ... -QingjianRoot ...

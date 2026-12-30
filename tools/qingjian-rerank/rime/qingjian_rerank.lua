@@ -1,7 +1,9 @@
 -- Qingjian Tongbian reranking for Weasel/Rime, experimental.
 --
 -- Required environment (inherited by WeaselServer):
---   none when installed in %LOCALAPPDATA%\QingjianRime\run
+--   none when installed inside Weasel as <WeaselRoot>\qingjian-rime; the
+--   installer makes %LOCALAPPDATA%\QingjianRime a junction to that component
+--   so this filter's historical default runtime path still resolves there
 -- Optional:
 --   QJ_RERANK_ROOT             override the loopback file-spool directory
 --   QJ_RERANK_LOG             append debug results to this file

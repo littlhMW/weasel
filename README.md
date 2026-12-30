@@ -1,5 +1,11 @@
-﻿【小狼毫】輸入法
+【小狼毫】輸入法
 ================
+
+> **青简实验 fork（非 Rime 官方发行版）**：在 Windows 小狼毫中接入本地通变模型，
+> 做候选重排和拼写纠错。扩展代码位于 [tools/qingjian-rerank](tools/qingjian-rerank/README.md)，
+> 安装、内置目录与发布包见 [DISTRIBUTION.md](DISTRIBUTION.md)。
+> 当前仍保留原版 Weasel 的 C++/TSF 输入法，只以 Lua 过滤器和独立 helper
+> 扩展候选质量；任务栏 `中/英/拼` 图标使用 MiSans Thin 字形。
 
 基於 中州韻輸入法引擎／Rime Input Method Engine 等開源技術
 

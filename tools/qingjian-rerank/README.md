@@ -72,17 +72,26 @@ cargo build --release --locked
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
+安装器从 Weasel 的
+`HKLM\SOFTWARE[\\WOW6432Node]\Rime\Weasel` 注册表项自动找 `WeaselRoot` 和
+`RimeUserDir`，把 helper、两套模型/词典和运行数据直接装到
+**`<WeaselRoot>\qingjian-rime`**。本机即
+`D:\Tool\RimeWeasel\weasel-0.17.4\qingjian-rime`，不再放到单独的
+`%LOCALAPPDATA%\QingjianRime`。`-WeaselRoot`、`-WeaselUserData`、
+`-InstallHome` 仍可覆盖自动检测，构建产物不在默认位置时传 `-HelperPath`。
+
 首次安装从本机 Qingjian 目录导入三个只读资产：Tongbian 模型来自
 `%LOCALAPPDATA%\Qingjian\downloads\models`，`dict.qj` / `english.qj` 来自
-`D:\Tool\Qingjian`。安装器把它们复制到
-`%LOCALAPPDATA%\QingjianRime\assets`，之后 helper 和计划任务只指向这里；
-**Qingjian 安装程序和它的下载目录不再是运行时依赖。**
+`D:\Tool\Qingjian`。安装器把它们复制到 `<WeaselRoot>\qingjian-rime\assets`，
+之后 helper 和计划任务只指向这里；**Qingjian 安装程序和下载目录不是运行时
+依赖**。已有自包含资产时，即使 Qingjian 源目录已删，`install.ps1` 仍可重装
+helper；要重新从 Qingjian 覆盖资产加 `-RefreshAssets`。
 
-Rime 用户数据默认在 `D:\Tool\RimeWeasel\UserData`，Weasel 程序在
-`D:\Tool\RimeWeasel\weasel-0.17.4`。其他路径用参数覆盖；构建产物不在默认
-位置时传 `-HelperPath`。已有自包含资产时，即使 Qingjian 源目录已经删掉，
-`install.ps1` 仍可从资产目录重新安装 helper；要重新从 Qingjian 覆盖资产，
-加 `-RefreshAssets`。
+Rime 的 Lua filter 没有安装目录 API，缺省仍读
+`%LOCALAPPDATA%\QingjianRime\run`。安装器把 `%LOCALAPPDATA%\QingjianRime`
+做成指向 `<WeaselRoot>\qingjian-rime` 的目录联接（junction），旧路径和 Lua
+缺省都因此落到 Weasel 目录里的真实文件上。卸载时只删属于自己的联接。
+本机在 13:23 左右完成迁移，旧真实目录已由联接替换，真实文件全在 Weasel 树。
 
 要把项目里的外观快照一起装到新目录或新机器，加
 `-AppearancePath .\weasel\weasel.custom.yaml`。不传时不会覆盖现有外观。
@@ -93,14 +102,15 @@ Rime 用户数据默认在 `D:\Tool\RimeWeasel\UserData`，Weasel 程序在
 
 安装程序做这些事：
 
-1. 复制 helper 到 `%LOCALAPPDATA%\QingjianRime\bin`，把模型和两个词典复制到
-   `%LOCALAPPDATA%\QingjianRime\assets` 并写 `SHA256SUMS.txt`，运行时数据放
-   `%LOCALAPPDATA%\QingjianRime\run`。
+1. 复制 helper 到 `<WeaselRoot>\qingjian-rime\bin`，把模型和两个词典复制到
+   `<WeaselRoot>\qingjian-rime\assets` 并写 `SHA256SUMS.txt`，运行时数据放
+   `<WeaselRoot>\qingjian-rime\run`。缺省时建立上面的
+   `%LOCALAPPDATA%\QingjianRime` 目录联接。
 2. 注册当前用户的登录计划任务 `QingjianRimeHelper`，通过隐藏的
-   `run-helper.ps1` 启动本机服务，日志写到 `%LOCALAPPDATA%\QingjianRime\server.log`。
+   `run-helper.ps1` 启动本机服务，日志写到 `<WeaselRoot>\qingjian-rime\server.log`。
 3. 备份并替换 `UserData\lua\qingjian_rerank.lua`；在
    `UserData\rime_ice.custom.yaml` 的 `patch` 里追加 `engine/filters/+`。
-   备份在 `%LOCALAPPDATA%\QingjianRime\backup\<时间>`。
+   备份在 `<WeaselRoot>\qingjian-rime\backup\<时间>`。
 4. 调用 `WeaselDeployer.exe /deploy`。
 
 要从“依赖 Qingjian”的原安装升级到自包含版本，运行一次：
@@ -110,16 +120,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 `
   -RefreshAssets -HelperPath .\target\release\qingjian-rerank.exe
 ```
 
-本机 `2026-12-30` 已执行：资产移到 `%LOCALAPPDATA%\QingjianRime\assets`，
-计划任务命令行已不再出现任何 `D:\Tool\Qingjian` 或
-`AppData\Local\Qingjian\downloads` 路径。传入不存在的 Qingjian 源路径仍能
-重装并启动 helper，证明 Qingjian 目录删除后不影响本扩展。
+本机 `2026-12-30` 已执行：资产和运行目录迁到 Weasel 目录，计划任务改用
+`weasel-0.17.4\qingjian-rime\run-helper.ps1`，helper 进程也从该目录运行；
+实际学习表保留，新路径查询返回相同的 4 条个人敲错对。传入不存在的
+Qingjian 源路径仍能重装并启动 helper。这是随 Weasel 安装目录分发、由小狼毫
+启动计划任务拉起的同目录组件；helper 仍是独立进程，不是编进
+`WeaselServer.exe` 内存。
 
 关闭纠错、保留重排和已学记录：
 
 ```powershell
-New-Item -ItemType File "$env:LOCALAPPDATA\QingjianRime\run\corrections.off" -Force
-Remove-Item "$env:LOCALAPPDATA\QingjianRime\run\corrections.off"
+New-Item -ItemType File "D:\Tool\RimeWeasel\weasel-0.17.4\qingjian-rime\run\corrections.off" -Force
+Remove-Item "D:\Tool\RimeWeasel\weasel-0.17.4\qingjian-rime\run\corrections.off"
 ```
 
 手工调整“输入习惯”（敲错对）。例如把 `gan → guan` 设为 5 次、列出、再删掉：
@@ -152,7 +164,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 
 | 变量 | 缺省 | 作用 |
 |---|---|---|
-| `QJ_RERANK_ROOT` | `%LOCALAPPDATA%\QingjianRime\run` | spool 与学习目录覆盖 |
+| `QJ_RERANK_ROOT` | `%LOCALAPPDATA%\QingjianRime\run`（目录联结到内置 run） | spool 与学习目录覆盖 |
 | `QJ_RERANK_TIMEOUT_MS` | 50 | 每个按键等待回复的墙钟上限 |
 | `QJ_RERANK_CONTEXT_SECONDS` | 60 | 上文失效秒数，0 关闭 |
 | `QJ_RERANK_CONTEXT_MAX` | 64 | 上文最多保留的字符数（模型上限就是 64） |
@@ -273,11 +285,10 @@ cargo test --release --locked
 `display_tray_icon` 设为 true；重部署后 Rime API 读回的有效配置是
 `color_scheme=microsoft_light`、`color_scheme_dark=microsoft_dark`、
 `display_tray_icon=1`。但按钮存在不等于图标颜色正确，上次还把 TSF 任务栏
-输入指示的名称误当成独立 Weasel 托盘项。浅色任务栏需要黑色线条
-`ms-*-light.ico`，当前已经切到浅色版
-（`theme-zhong/ying/pin.ico` 与对应 light 文件哈希一致），并由 Auto Dark Mode
-的脚本在每次浅/深切换时调用 `weasel/ThemeIcons.ps1`。详情和备份位置在
-`weasel/README.md`。
+输入指示的名称误当成独立 Weasel 托盘项。当前 `theme-zhong/ying/pin.ico`
+已经换为由官方 MiSans Thin 渲染的图标，浅色任务栏用黑色 light 变体哈希，
+并由 Auto Dark Mode 的脚本在每次浅/深切换时调用 `weasel/ThemeIcons.ps1`。
+旧微软风格图标已移出活动目录和仓库，备份与 MiSans 许可见 `weasel/README.md`。
 
 ## 未达到的要求和边界
 
@@ -300,9 +311,10 @@ cargo test --release --locked
   下一次上屏文本不同后发送撤回；同一个应用里删掉的如果不是刚刚接受的
   纠正，或用户用 Ctrl+Backspace 等不同方式删除，可能得到不同结果。青简
   上游的 `note_backspace`/重选逻辑比这段 Lua 更完整。
-- **模型权重没有进入仓库或安装包。** 本机安装把已有 Tongbian 模型和两个
-  青简词典复制进 `%LOCALAPPDATA%\QingjianRime\assets`，不再依赖 Qingjian
-  程序目录；授权仍需自行确认。`qingjian-core`、`qingjian-learning`、
+- **模型权重没有进入 Git 仓库。** 本地“完整包”可以把已有 Tongbian 模型和
+  两个青简词典打进 `dist/`，公开 GitHub 构建默认不含权重（见
+  `DISTRIBUTION.md` 和下游许可）；本机安装已复制进
+  `<WeaselRoot>\qingjian-rime\assets`。`qingjian-core`、`qingjian-learning`、
   `qingjian-neural` 固定在青简提交 `30eb85482357a8cd728f552714eb5b9be5c8348e`。
 
 ## 许可

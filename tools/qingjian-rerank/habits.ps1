@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [string]$RuntimeDir = (Join-Path $env:LOCALAPPDATA "QingjianRime\run"),
+  [string]$RuntimeDir = "",
   [switch]$List,
   [switch]$Set,
   [switch]$Remove,
@@ -16,6 +16,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 $utf8 = [System.Text.UTF8Encoding]::new($false)
+if ([string]::IsNullOrWhiteSpace($RuntimeDir)) {
+  $weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel" -ErrorAction SilentlyContinue
+  if (-not $weaselRegistry) {
+    $weaselRegistry = Get-ItemProperty "HKLM:\SOFTWARE\Rime\Weasel" -ErrorAction SilentlyContinue
+  }
+  if ($weaselRegistry -and $weaselRegistry.WeaselRoot) {
+    $RuntimeDir = Join-Path $weaselRegistry.WeaselRoot "qingjian-rime\run"
+  } else {
+    $RuntimeDir = Join-Path $env:LOCALAPPDATA "QingjianRime\run"
+  }
+}
 $typosPath = Join-Path $RuntimeDir "learning\user-typos.tsv"
 $daysPath = Join-Path $RuntimeDir "learning\user-typos-days.tsv"
 $typosHeader = "# Qingjian personal typo table: typed<TAB>intended<TAB>count"
