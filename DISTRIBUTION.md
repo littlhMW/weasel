@@ -57,12 +57,13 @@ Qingjian 模型索引标 `GPL-3.0-or-later`，词典的条款仍需自行确认�
 
 已添加 `.github/workflows/qingjian-release.yml`，名称 `Qingjian bundle`。
 
-- `Actions → Qingjian bundle → Run workflow`：在 `experiment/qingjian-ai`
-  上手动运行，填 `version`。它会在 `windows-latest` 跑 Rust 测试和 release
+- `Actions → Qingjian bundle → Run workflow`：在 `master` 或
+  `experiment/qingjian-ai` 上手动运行，填 `version`。它会在 `windows-latest` 跑 Rust 测试和 release
   构建，下载并校验固定版本官方 Weasel 安装器，生成**代码包**并上传 artifact。
   勾选 `create_release` 会建一个 draft；不勾只留 artifact。
-- `git tag qj-v0.1.0 && git push origin qj-v0.1.0`：tag 触发同名 draft
-  release。草稿要手动编辑说明后点 Publish 才会公开。
+- 不设 tag push 自动触发：发布当前 draft 时会创建 `qj-v0.1.0` tag，避免
+  自动工作流再为同名 tag 建一次 Release。要重新出包，手动运行 workflow；
+  `create_release` 草稿带 `tag_name: qj-v0.1.0`，仍需手动 Publish 才公开。
 - 公开 CI 故意没有模型、词典和 TTF：这些文件不在 Git，避免许可不明的
   二进制被自动公开。公开包首次安装需要本机已有 Qingjian，或由
   `install.ps1 -ModelPath ... -QingjianRoot ...` 导入；已经安装的自包含
