@@ -97,5 +97,9 @@ Rime Ice 词库，也不把用户的 `rime_ice.userdb` 或学习记录带进发�
 4. 卸载先运行包内 `uninstall.ps1`，再卸 Weasel。直接让 Weasel 卸载器删
    目录会留下计划任务。
 
-本次没有替你公开 Release，也没有把本地完整资产 ZIP 上传到 GitHub。代码、
-本地包和发布流程已经就位。
+本次已经把完整 ZIP 和 SHA-256 上传到 GitHub 的 **draft release**（`qj-v0.1.0`，
+release id 503479260），没有点 Publish，所以尚未公开。GitHub Actions 的
+`Qingjian bundle` 手动运行已成功，代码包 artifact 名为 `qingjian-bundle`。
+确认包内容和许可后，在 Releases 页面编辑这份草稿并发布；或者删除草稿，
+按上面的流程用 tag 重新触发。发布后 Release 资产摘要来自 GitHub：
+校验值放在同一 draft 的 `weasel-qingjian-0.1.0.zip.sha256` 附件里。
