@@ -1,0 +1,15 @@
+[package]
+name = "qingjian-rerank-probe"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "qingjian-rerank"
+path = "src/main.rs"
+
+[dependencies]
+qingjian-neural = { git = "https://github.com/qingjian-team/qingjian.git", rev = "30eb85482357a8cd728f552714eb5b9be5c8348e" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
