@@ -1,0 +1,10 @@
+Enabled: true
+Component:
+  Scripts:
+  - Name: Rime icon contrast
+    Command: powershell.exe
+    WorkingDirectory: D:\Tool\RimeWeasel
+    ArgsLight: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\Tool\RimeWeasel\ThemeIcons.ps1', '-Variant', 'light']
+    ArgsDark: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'D:\Tool\RimeWeasel\ThemeIcons.ps1', '-Variant', 'dark']
+    AllowedSources: [Any]
+    TimeoutMillis: 30000

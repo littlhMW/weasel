@@ -36,7 +36,7 @@
 - `install.ps1` / `uninstall.ps1`：安装、备份、计划任务、部署与卸载。
 - `test/rime_test_driver.cc`：直接调用 librime API 的测试驱动。
 - `REQUIREMENTS.md`：需求原文依据和实现边界。
-- `weasel/`：小狼毫外观快照，以及本次主题跟随与托盘图标的修复说明。
+- `weasel/`：小狼毫外观快照、深浅两套 `中/英/拼` 图标及换色脚本。
 - `habits.ps1`：手工编辑个人敲错表的 PowerShell 工具。
 - `examples/inspect_model.rs`：读通变上下文上限并测不同上文字数的探针。
 
@@ -252,8 +252,12 @@ cargo test --release --locked
 `weasel/weasel.custom.yaml` 删除了重复的 `style/color_scheme` 覆盖，并把
 `display_tray_icon` 设为 true；重部署后 Rime API 读回的有效配置是
 `color_scheme=microsoft_light`、`color_scheme_dark=microsoft_dark`、
-`display_tray_icon=1`。重启 WeaselServer 后，Windows 任务栏 UI Automation
-能找到名为 `小狼毫` 的按钮。详情和备份位置在 `weasel/README.md`。
+`display_tray_icon=1`。但按钮存在不等于图标颜色正确，上次还把 TSF 任务栏
+输入指示的名称误当成独立 Weasel 托盘项。浅色任务栏需要黑色线条
+`ms-*-light.ico`，当前已经切到浅色版
+（`theme-zhong/ying/pin.ico` 与对应 light 文件哈希一致），并由 Auto Dark Mode
+的脚本在每次浅/深切换时调用 `weasel/ThemeIcons.ps1`。详情和备份位置在
+`weasel/README.md`。
 
 ## 未达到的要求和边界
 
