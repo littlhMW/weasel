@@ -165,7 +165,7 @@ $checksums = @(
 )
 [IO.File]::WriteAllLines((Join-Path $AssetDir "SHA256SUMS.txt"), $checksums, $utf8)
 
-# A small wrapper gives the scheduled task a hidden process and a log file.
+# Keep a PowerShell wrapper for manual, logged runs.
 function Quote-Ps([string]$Value) {
   return "'" + $Value.Replace("'", "''") + "'"
 }
@@ -177,6 +177,21 @@ $wrapper = @(
 ) -join "`r`n"
 $wrapperPath = Join-Path $InstallHome "run-helper.ps1"
 [IO.File]::WriteAllText($wrapperPath, $wrapper + "`r`n", $utf8)
+
+# Windows 11 hands console processes to Windows Terminal, which ignores the
+# powershell.exe -WindowStyle Hidden flag. A scheduled task that started
+# powershell.exe therefore left a visible terminal open after sign-in.
+# wscript.exe is a GUI-subsystem process; WshShell.Run(..., 0, False) starts
+# cmd/helper with a hidden window and redirects the helper log itself.
+$startScriptPath = Join-Path $InstallHome "start-helper.vbs"
+$helperExePath = Join-Path $binDir "qingjian-rerank.exe"
+$serverLogPath = Join-Path $InstallHome "server.log"
+$startScript = @(
+  'Set sh = CreateObject("WScript.Shell")'
+  'q = Chr(34)'
+  ('sh.Run "cmd.exe /d /c " & q & q & "{0}" & q & " serve " & q & "{1}" & q & " " & q & "{2}" & q & " " & q & "{3}" & q & " >> " & q & "{4}" & q & " 2>&1" & q, 0, False' -f $helperExePath, $assetModel, $runDir, $AssetDir, $serverLogPath)
+) -join "`r`n"
+[IO.File]::WriteAllText($startScriptPath, $startScript + "`r`n", $utf8)
 
 # Back up both user files before replacing anything.
 $luaDestination = Join-Path $luaDir "qingjian_rerank.lua"
@@ -220,8 +235,8 @@ if (-not [string]::IsNullOrWhiteSpace($AppearancePath)) {
 
 if (-not $NoTask) {
   $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-  $arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $wrapperPath + '"'
-  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arguments -WorkingDirectory $InstallHome
+  $arguments = '//nologo "' + $startScriptPath + '"'
+  $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument $arguments -WorkingDirectory $InstallHome
   $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
   $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew `

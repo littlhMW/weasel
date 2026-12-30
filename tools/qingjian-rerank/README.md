@@ -106,8 +106,9 @@ Rime 的 Lua filter 没有安装目录 API，缺省仍读
    `<WeaselRoot>\qingjian-rime\assets` 并写 `SHA256SUMS.txt`，运行时数据放
    `<WeaselRoot>\qingjian-rime\run`。缺省时建立上面的
    `%LOCALAPPDATA%\QingjianRime` 目录联接。
-2. 注册当前用户的登录计划任务 `QingjianRimeHelper`，通过隐藏的
-   `run-helper.ps1` 启动本机服务，日志写到 `<WeaselRoot>\qingjian-rime\server.log`。
+2. 注册当前用户的登录计划任务 `QingjianRimeHelper`：任务运行
+   `wscript.exe //nologo start-helper.vbs`，VBS 用隐藏窗口启动
+   `cmd ... >> server.log 2>&1` 下的 helper。`run-helper.ps1` 保留作手动调试。
 3. 备份并替换 `UserData\lua\qingjian_rerank.lua`；在
    `UserData\rime_ice.custom.yaml` 的 `patch` 里追加 `engine/filters/+`。
    备份在 `<WeaselRoot>\qingjian-rime\backup\<时间>`。
@@ -121,11 +122,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 `
 ```
 
 本机 `2026-12-30` 已执行：资产和运行目录迁到 Weasel 目录，计划任务改用
-`weasel-0.17.4\qingjian-rime\run-helper.ps1`，helper 进程也从该目录运行；
+`weasel-0.17.4\qingjian-rime\start-helper.vbs`，helper 进程也从该目录运行；
 实际学习表保留，新路径查询返回相同的 4 条个人敲错对。传入不存在的
 Qingjian 源路径仍能重装并启动 helper。这是随 Weasel 安装目录分发、由小狼毫
 启动计划任务拉起的同目录组件；helper 仍是独立进程，不是编进
 `WeaselServer.exe` 内存。
+
+### 2026-12-30 14:06：修掉登录后弹出的终端窗口
+
+重启后计划任务原来直接用 `powershell.exe -WindowStyle Hidden`。本机把
+Windows Terminal 设为默认终端后，Windows 会把 PowerShell 交给
+WindowsTerminal 显示，`-WindowStyle Hidden` 不再隐藏窗口，于是登录后出现
+一个显示 PowerShell 的终端窗口，任务仍处于 Running。这是计划任务启动方式
+的问题，不是 helper 弹的窗口。
+
+现改为 GUI 子系统的 `wscript.exe` 执行 `start-helper.vbs`，脚本用
+`WScript.Shell.Run(..., 0, False)` 隐藏启动 `cmd` 与 helper 并把日志重定向到
+`server.log`。计划任务 Action 现在是 `wscript.exe`；任务 Run 后变 Ready，
+helper 仍在运行。已模拟 `Start-ScheduledTask` 重启，`WindowsTerminal.exe`
+进程数为 0，helper 20 ms 内返回 `nihooma` 提示。旧 PowerShell 方式不再由
+计划任务使用。
 
 关闭纠错、保留重排和已学记录：
 

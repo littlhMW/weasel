@@ -32,7 +32,9 @@ $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 $ownsTask = $false
 if ($task) {
   foreach ($action in @($task.Actions)) {
-    if ($action.Arguments -and $action.Arguments.Contains((Join-Path $InstallHome "run-helper.ps1"))) {
+    if ($action.Arguments -and (
+        $action.Arguments.Contains((Join-Path $InstallHome "run-helper.ps1")) -or
+        $action.Arguments.Contains((Join-Path $InstallHome "start-helper.vbs")))) {
       $ownsTask = $true
     }
   }
@@ -74,7 +76,7 @@ if (Test-Path -LiteralPath $luaDestination -PathType Leaf) {
 
 if (-not $KeepData -and (Test-Path -LiteralPath $InstallHome -PathType Container)) {
   # Only remove the files we installed. Backups and the install log are left.
-  foreach ($relative in @("bin\qingjian-rerank.exe", "run-helper.ps1")) {
+  foreach ($relative in @("bin\qingjian-rerank.exe", "run-helper.ps1", "start-helper.vbs")) {
     $path = Join-Path $InstallHome $relative
     if (Test-Path -LiteralPath $path -PathType Leaf) {
       Remove-Item -LiteralPath $path -Force
