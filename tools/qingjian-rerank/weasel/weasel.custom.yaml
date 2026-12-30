@@ -1,0 +1,30 @@
+customization:
+  distribution_code_name: Weasel
+  distribution_version: 0.17.4
+  generator: "Weasel::UIStyleSettings"
+  modified_time: "Mon Dec 28 08:11:36 2026"
+  rime_version: 1.13.1
+patch:
+  preset_color_schemes:
+    microsoft_dark: {author: "Codex, adapted from rime-ice and Microsoft Pinyin", back_color: 0x2C2C2CFF, border_color: 0x2C2C2CFF, candidate_back_color: 0x2C2C2CFF, candidate_border_color: 0x2C2C2CFF, candidate_shadow_color: 0x00000000, candidate_text_color: 0xFFFFFFFF, color_format: rgba, comment_text_color: 0xA0A0A0FF, hilited_back_color: 0x333333FF, hilited_candidate_back_color: 0x383838FF, hilited_candidate_border_color: 0x383838FF, hilited_candidate_shadow_color: 0x00000000, hilited_candidate_text_color: 0xFFFFFFFF, hilited_comment_text_color: 0xC8C8C8FF, hilited_label_color: 0xD2D2D2FF, hilited_mark_color: 0x21FFE0FF, hilited_text_color: 0xFFFFFFFF, label_color: 0xD2D2D2FF, name: "微软拼音·深色 / Microsoft Pinyin Dark", nextpage_color: 0xFFFFFFFF, prevpage_color: 0xFFFFFFFF, shadow_color: 0x00000066, text_color: 0xFFFFFFFF}
+    microsoft_light: {author: "Codex, adapted from rime-ice and Microsoft Pinyin", back_color: 0xF9F9F9FF, border_color: 0xE5E5E5FF, candidate_back_color: 0xF9F9F9FF, candidate_border_color: 0xF9F9F9FF, candidate_shadow_color: 0x00000000, candidate_text_color: 0x1B1B1BFF, color_format: rgba, comment_text_color: 0x797775FF, hilited_back_color: 0xF3F3F3FF, hilited_candidate_back_color: 0xE5F1FBFF, hilited_candidate_border_color: 0xE5F1FBFF, hilited_candidate_shadow_color: 0x00000000, hilited_candidate_text_color: 0x1B1B1BFF, hilited_comment_text_color: 0x5C5C5CFF, hilited_label_color: 0x5C5C5CFF, hilited_mark_color: 0x00D6B2FF, hilited_text_color: 0x1B1B1BFF, label_color: 0x605E5CFF, name: "微软拼音·浅色 / Microsoft Pinyin Light", nextpage_color: 0x5C5C5CFF, prevpage_color: 0x5C5C5CFF, shadow_color: 0x00000026, text_color: 0x1B1B1BFF}
+  "schema/ascii_icon": "Icons/theme-ying.ico"
+  "schema/icon": "Icons/theme-zhong.ico"
+  style:
+    color_scheme: microsoft_light
+    color_scheme_dark: microsoft_dark
+    comment_font_face: "Microsoft YaHei UI"
+    comment_font_point: 10
+    display_tray_icon: true
+    font_face: "Microsoft YaHei UI, Segoe UI, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji"
+    font_point: 11
+    horizontal: true
+    hover_type: semi_hilite
+    inline_preedit: true
+    label_font_face: "Microsoft YaHei UI"
+    label_font_point: 10
+    label_format: "%s"
+    layout: {align_type: center, baseline: 0, border_width: 1, candidate_spacing: 24, corner_radius: 8, hilite_padding_x: 6, hilite_padding_y: 3, hilite_spacing: 4, linespacing: 0, margin_x: 8, margin_y: 6, max_width: 0, min_height: 33, min_width: 10, round_corner: 6, shadow_offset_x: 0, shadow_offset_y: 1, shadow_radius: 10, spacing: 10}
+    mark_text: ""
+    paging_on_scroll: true
+    preedit_type: composition

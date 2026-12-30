@@ -1,0 +1,5 @@
+patch:
+  schema/icon: Icons/theme-zhong.ico
+  schema/ascii_icon: Icons/theme-ying.ico
+  "engine/filters/+":
+    - lua_filter@*qingjian_rerank

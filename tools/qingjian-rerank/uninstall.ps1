@@ -65,7 +65,12 @@ if (-not $KeepData -and (Test-Path -LiteralPath $InstallHome -PathType Container
 if (-not $NoDeploy) {
   $deployer = Join-Path $WeaselRoot "WeaselDeployer.exe"
   if (Test-Path -LiteralPath $deployer -PathType Leaf) {
-    $deployment = Start-Process -FilePath $deployer -ArgumentList "/deploy" -PassThru -Wait
+    $startInfo = [Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = $deployer
+    $startInfo.Arguments = "/deploy"
+    $startInfo.UseShellExecute = $false
+    $deployment = [Diagnostics.Process]::Start($startInfo)
+    $deployment.WaitForExit()
     if ($deployment.ExitCode -ne 0) {
       throw "WeaselDeployer /deploy failed with exit code $($deployment.ExitCode)"
     }

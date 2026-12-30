@@ -7,6 +7,7 @@ param(
   [string]$WeaselRoot = "D:\Tool\RimeWeasel\weasel-0.17.4",
   [string]$Schema = "rime_ice",
   [string]$InstallHome = (Join-Path $env:LOCALAPPDATA "QingjianRime"),
+  [string]$AppearancePath = "",
   [switch]$NoTask,
   [switch]$NoDeploy
 )
@@ -114,6 +115,19 @@ if ($customText -notmatch "lua_filter@\*qingjian_rerank") {
 }
 Copy-Item -LiteralPath $filterSource -Destination $luaDestination -Force
 
+# Optional appearance snapshot. Only copied when requested, because this file
+# contains personal font/layout/theme choices that a general install should not
+# silently replace.
+if (-not [string]::IsNullOrWhiteSpace($AppearancePath)) {
+  Require-File $AppearancePath "Weasel appearance"
+  $weaselCustom = Join-Path $WeaselUserData "weasel.custom.yaml"
+  if (Test-Path -LiteralPath $weaselCustom -PathType Leaf) {
+    Copy-Item -LiteralPath $weaselCustom -Destination (Join-Path $backupDir "weasel.custom.yaml") -Force
+  }
+  Copy-Item -LiteralPath $AppearancePath -Destination $weaselCustom -Force
+  Write-Output "Appearance: $AppearancePath -> $weaselCustom"
+}
+
 if (-not $NoTask) {
   $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
   $arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $wrapperPath + '"'
@@ -143,10 +157,14 @@ if (-not $NoTask) {
 if (-not $NoDeploy) {
   $deployer = Join-Path $WeaselRoot "WeaselDeployer.exe"
   Require-File $deployer "WeaselDeployer"
-  # WeaselDeployer is a GUI-subsystem executable. Windows PowerShell does not
-  # wait for it (and leaves LASTEXITCODE unset) when called with &, so wait for
-  # the process explicitly and inspect its real exit code.
-  $deployment = Start-Process -FilePath $deployer -ArgumentList "/deploy" -PassThru -Wait
+  # WeaselDeployer is a GUI-subsystem executable. Use the .NET process API
+  # directly so the /deploy argument and the real exit code are both reliable.
+  $startInfo = [Diagnostics.ProcessStartInfo]::new()
+  $startInfo.FileName = $deployer
+  $startInfo.Arguments = "/deploy"
+  $startInfo.UseShellExecute = $false
+  $deployment = [Diagnostics.Process]::Start($startInfo)
+  $deployment.WaitForExit()
   if ($deployment.ExitCode -ne 0) {
     throw "WeaselDeployer /deploy failed with exit code $($deployment.ExitCode)"
   }

@@ -7,7 +7,7 @@
 --   QJ_RERANK_LOG             append debug results to this file
 --   QJ_RERANK_TIMEOUT_MS      bounded request budget, default 50 ms
 --   QJ_RERANK_CONTEXT_SECONDS context lifetime, default 60 s; 0 disables it
---   QJ_RERANK_CONTEXT_MAX     context cap in Unicode characters, default 60
+--   QJ_RERANK_CONTEXT_MAX     context cap in Unicode characters, default 64
 --   QJ_RERANK_CORRECTIONS     "0" disables correction hints; default enabled
 --   QJ_RERANK_SCHEMAS         comma-separated full-pinyin schemas to touch;
 --                             default "rime_ice,rime_ice_qj"; "*" allows all
@@ -20,6 +20,7 @@
 -- way to quote an external process; this filter no longer starts one itself.
 
 local M = {}
+local CORRECTION_MARK = "\u{2713}"
 
 local function emit_all(all)
   for _, cand in ipairs(all) do
@@ -221,7 +222,7 @@ local function recent_context(env)
   if seconds == 0 then
     return ""
   end
-  local max_chars = math.floor(number_env("QJ_RERANK_CONTEXT_MAX", 60))
+  local max_chars = math.floor(number_env("QJ_RERANK_CONTEXT_MAX", 64))
   if max_chars <= 0 then
     return ""
   end
@@ -593,7 +594,14 @@ function M.func(input, env)
     then
       seen_hints[text] = true
       local candidate_type = "qjcorr-" .. base .. "-" .. hint_index
-      local ok, candidate = pcall(Candidate, candidate_type, 0, #keys, text, "纠错")
+      local ok, candidate = pcall(
+        Candidate,
+        candidate_type,
+        0,
+        #keys,
+        text,
+        CORRECTION_MARK
+      )
       if ok and candidate then
         synthetic[#synthetic + 1] = candidate
         accepted_hint_text[text] = true

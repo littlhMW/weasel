@@ -13,7 +13,8 @@
 //! reads on subsequent queries. Its frequency arithmetic is covered by the
 //! upstream tests (90-day half-life, 365-day cold removal).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
 
 use qingjian_core::dictionary::{Dictionary, WordList};
 use qingjian_core::{CandidateKind, Engine};
@@ -37,6 +38,9 @@ pub struct Hints {
 
 pub struct CorrectionService {
     engine: Engine,
+    qingjian_root: PathBuf,
+    runtime_dir: PathBuf,
+    learning_stamp: String,
 }
 
 impl CorrectionService {
@@ -47,6 +51,19 @@ impl CorrectionService {
         qingjian_root: &Path,
         runtime_dir: &Path,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        let (engine, learning_stamp) = Self::build_engine(qingjian_root, runtime_dir)?;
+        Ok(Self {
+            engine,
+            qingjian_root: qingjian_root.to_path_buf(),
+            runtime_dir: runtime_dir.to_path_buf(),
+            learning_stamp,
+        })
+    }
+
+    fn build_engine(
+        qingjian_root: &Path,
+        runtime_dir: &Path,
+    ) -> Result<(Engine, String), Box<dyn std::error::Error>> {
         let dictionary_path = qingjian_root.join("data/generated/dict.qj");
         let english_path = qingjian_root.join("data/generated/english.qj");
         let learning_dir = runtime_dir.join("learning");
@@ -65,7 +82,30 @@ impl CorrectionService {
             }
         }
         engine.set_spelling_correction(true);
-        Ok(Self { engine })
+        let stamp = learning_stamp(&learning_dir);
+        Ok((engine, stamp))
+    }
+
+    /// The user may edit the plain-text habit tables while the helper runs.
+    /// Reload when their metadata changes; a failed reload keeps the old
+    /// in-memory engine so typing is never interrupted.
+    fn reload_if_changed(&mut self) {
+        let learning_dir = self.runtime_dir.join("learning");
+        if learning_stamp(&learning_dir) == self.learning_stamp {
+            return;
+        }
+        match Self::build_engine(&self.qingjian_root, &self.runtime_dir) {
+            Ok((engine, stamp)) => {
+                self.engine = engine;
+                self.learning_stamp = stamp;
+                eprintln!("qingjian-rerank: reloaded edited habit tables");
+            }
+            Err(error) => eprintln!("qingjian-rerank: edited habit tables not loaded: {error}"),
+        }
+    }
+
+    fn refresh_stamp(&mut self) {
+        self.learning_stamp = learning_stamp(&self.runtime_dir.join("learning"));
     }
 
     fn hint_for_candidate(
@@ -122,6 +162,7 @@ impl CorrectionService {
     /// The caller answers for ordering and for not letting an edge displace a
     /// readable original first candidate.
     pub fn hints(&mut self, keys: &str) -> Result<Option<Hints>, Box<dyn std::error::Error>> {
+        self.reload_if_changed();
         if keys.len() < 4 || keys.len() > 24 || !keys.bytes().all(|b| b.is_ascii_lowercase()) {
             return Ok(None);
         }
@@ -172,6 +213,7 @@ impl CorrectionService {
             self.engine.learner_mut().record_typo(typed, intended);
         }
         self.engine.learner_mut().flush();
+        self.refresh_stamp();
         Ok(())
     }
 
@@ -184,8 +226,38 @@ impl CorrectionService {
             self.engine.learner_mut().unrecord_typo(typed, intended);
         }
         self.engine.learner_mut().flush();
+        self.refresh_stamp();
         Ok(())
     }
+}
+
+fn learning_stamp(directory: &Path) -> String {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return String::new();
+    };
+    let mut parts = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        if !metadata.is_file() {
+            continue;
+        }
+        let modified = metadata
+            .modified()
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        parts.push(format!(
+            "{}:{}:{}",
+            entry.file_name().to_string_lossy(),
+            metadata.len(),
+            modified
+        ));
+    }
+    parts.sort();
+    parts.join("|")
 }
 
 #[cfg(test)]
@@ -196,7 +268,12 @@ mod tests {
     fn service(dictionary: &str) -> CorrectionService {
         let dictionary = Dictionary::parse(dictionary).unwrap();
         let engine = Engine::new(dictionary).with_learner(Box::new(FrequencyLearner::default()));
-        CorrectionService { engine }
+        CorrectionService {
+            engine,
+            qingjian_root: PathBuf::new(),
+            runtime_dir: std::env::temp_dir().join("qj-rerank-no-external-tables"),
+            learning_stamp: String::new(),
+        }
     }
 
     fn pair(typed: &str, intended: &str) -> (String, String) {
@@ -249,5 +326,14 @@ mod tests {
         assert!(service.hints("nih").unwrap().is_none());
         assert!(service.hints("niHao").unwrap().is_none());
         assert!(service.hints("ni'hao").unwrap().is_none());
+    }
+
+    #[test]
+    fn semantic_choice_between_same_syllables_is_not_a_correction() {
+        // The model may prefer 你好世界 over 你好师姐, but both consume the
+        // same typed syllables. That is reranking, not a spelling correction.
+        let mut service =
+            service("你好世界\tni hao shi jie\t9000\n你好师姐\tni hao shi jie\t8000\n");
+        assert!(service.hints("nihaoshijie").unwrap().is_none());
     }
 }
